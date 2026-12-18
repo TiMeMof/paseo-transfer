@@ -1,0 +1,46 @@
+{
+  "name": "paseo-transfer",
+  "description": "Copy files and folders between your Tailscale devices with resumable transfers and SHA-256 verification.",
+  "private": true,
+  "version": "0.1.0",
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "README.zh-CN.md",
+    "THIRD_PARTY_NOTICES.txt",
+    "assets/",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "build:mobile": "node tools/bundle.mjs",
+    "test:mobile": "tsx tests/phone.ts",
+    "test:load": "tsx tests/load.ts",
+    "test:ui": "node tools/preview.mjs",
+    "test:ui:copy": "tsx tools/preview.mjs --test-copy",
+    "screenshots": "tsx tools/preview.mjs --screenshots && tsx tools/preview.mjs --screenshots --zh"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.21.5",
+    "@getpaseo/protocol": "0.21.5",
+    "@noble/hashes": "^1.8.0",
+    "@tanstack/react-query": "^5.90.11",
+    "@types/node": "^22.18.0",
+    "@types/react": "~19.2.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.56.0",
+    "prettier": "^3.6.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3"
+  }
+}

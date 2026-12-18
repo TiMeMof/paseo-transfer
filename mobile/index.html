@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>文件传输 · Paseo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #172a34;
+      background: #f0f4f4;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(100%, 600px);
+      margin: 0 auto;
+      padding: clamp(24px, 7vh, 90px) 20px;
+    }
+    header,
+    section,
+    footer {
+      padding: 0 5px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 1px;
+    }
+    svg {
+      background: #116858;
+      border-radius: 13px;
+      padding: 8px;
+    }
+    h1 {
+      font-size: 29px;
+      letter-spacing: -0.5px;
+      margin: 24px 0 18px;
+    }
+    article {
+      padding: 22px;
+      background: white;
+      border: 1px solid #cedbdb;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px #16272f06;
+    }
+    a,
+    button,
+    label {
+      display: block;
+      border: 0;
+      width: 100%;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 600;
+      padding: 13px 12px;
+      text-align: center;
+      background: #116858;
+      color: #fff;
+      text-decoration: none;
+      margin-top: 14px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #e3efed;
+      color: #106254;
+    }
+    small,
+    footer,
+    .muted {
+      font-size: 14px;
+      color: #566c74;
+    }
+    footer {
+      margin-top: 18px;
+    }
+    strong {
+      display: block;
+      overflow-wrap: anywhere;
+      margin: 6px 0 16px;
+      font-size: 18px;
+    }
+    #route {
+      font-size: 13px;
+      color: #126755;
+    }
+    #msg {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    #msg.error {
+      color: #b73429;
+    }
+    progress {
+      width: 100%;
+      accent-color: #116858;
+      height: 9px;
+    }
+    input {
+      max-width: 100%;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #101b22;
+        color: #eef5f7;
+      }
+      article {
+        background: #192a34;
+        border-color: #30414a;
+      }
+      small,
+      footer,
+      .muted {
+        color: #b4c8d1;
+      }
+      #route {
+        color: #74d4bb;
+      }
+      #msg.error {
+        color: #ffa89e;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <svg
+        viewBox="0 0 24 24"
+        width="38"
+        height="38"
+        stroke="white"
+        stroke-width="2"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M3 7h17l-5-5M21 17H4l5 5" /></svg
+      >PASEO TRANSFER
+    </header>
+    <section><h1 id="title">正在连接电脑</h1></section>
+    <article>
+      <small id="caption">仅已授权设备可访问</small><strong id="path"></strong>
+      <div id="route"></div>
+      <div id="send" hidden>
+        <input type="file" id="file" multiple hidden /><label
+          id="picker"
+          for="file"
+          >选择文件或照片</label
+        ><button class="secondary" id="pause" hidden>暂停上传</button>
+      </div>
+      <a id="get" href="/download" hidden>保存到手机</a>
+      <progress id="progress" max="1" hidden></progress>
+      <div role="status" id="msg"></div>
+      <button class="secondary" id="relay" hidden>本次允许使用中继</button>
+    </article>
+    <footer>
+      传输期间请保持页面在前台。上传中断后，重新选择原文件即可继续。下载续传取决于浏览器支持。
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</html>
