@@ -8,6 +8,7 @@ import {
 } from "@getpaseo/plugin/client";
 import {
   type QueryStatus,
+  useMutation,
   useQuery,
   useQueries,
   useQueryClient,
@@ -20,7 +21,7 @@ import {
   type Job,
   type Listing,
   type Route,
-  type Order,
+  type Preferences,
   fmt,
   join,
   terminal,
@@ -40,33 +41,68 @@ import {
 import { Pane, type Run, type PaneState } from "./pane";
 const pages = ["files", "jobs", "devices"] as const;
 const policies = ["keep", "skip", "replace"] as const;
-type Page = (typeof pages)[number];
+type Remember = (patch: Partial<Preferences>) => void;
 type PollState = { state: { status: QueryStatus } };
 function message(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
 export function Transfer(props: PluginScreenProps) {
+  const api = useRpc(transfer);
+  const t = useMessages();
+  const saved = useQuery({
+    queryKey: ["transfer-preferences", props.host.id],
+    queryFn: async () => (await api({ op: "preferences" })) as Preferences,
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
   return (
     <Theme.Provider value={props.theme}>
-      <Body key={props.host.id} {...props} />
+      {saved.isPending ? (
+        <T muted>{t("connecting")}</T>
+      ) : saved.isError ? (
+        <T color={props.theme.colors.statusDanger}>{message(saved.error)}</T>
+      ) : (
+        <Body key={props.host.id} {...props} initial={saved.data} />
+      )}
     </Theme.Provider>
   );
 }
-function Body({ host, layout, params }: PluginScreenProps) {
+function Body({
+  host,
+  layout,
+  params,
+  initial,
+}: PluginScreenProps & { initial: Preferences }) {
   const t = useMessages();
   const api = useRpc(transfer),
     cache = useQueryClient(),
     { colors: c } = useTheme();
-  const [tab, go] = useState<Page>(params.tab === "jobs" ? "jobs" : "files"),
-    [warning, alert] = useState(""),
+  const [options, setOptions] = useState<Preferences>(() =>
+    params.tab === "jobs" ? { ...initial, tab: "jobs" } : initial,
+  );
+  const { tab, phone, conflict: policy } = options;
+  const [warning, alert] = useState(""),
     [toast, say] = useState("");
+  const save = useMutation({
+    scope: { id: "transfer-preferences-" + host.id },
+    mutationFn: (patch: Partial<Preferences>) =>
+      api({ op: "preferences", patch }),
+    onError: (error) => alert(message(error)),
+  });
+  const remember: Remember = (patch) => {
+    setOptions((old) => ({ ...old, ...patch }));
+    cache.setQueryData<Preferences>(
+      ["transfer-preferences", host.id],
+      (old) => old && { ...old, ...patch },
+    );
+    save.mutate(patch);
+  };
   const [sides, update] = useState<PaneState[]>([
-    { host: "", names: [] },
-    { host: "", names: [] },
+    { host: initial.left, names: [] },
+    { host: initial.right, names: [] },
   ]);
-  const [policy, merge] = useState<Order["conflict"]>("keep");
   const [limit, show] = useState(50);
-  const [phone, selectPhone] = useState("");
   const [mobileUrl, url] = useState("");
   const prefix = ["paseo-transfer", host.id];
   const state = useQuery({
@@ -87,16 +123,23 @@ function Body({ host, layout, params }: PluginScreenProps) {
   useEffect(() => {
     if (!model?.self) return;
     update((old) => {
-      const a = computer(old[0].host) ? old[0].host : model.self;
-      const b = computer(old[1].host)
-        ? old[1].host
-        : remote.find((d) => d.id !== a)?.id || "";
+      const a = computer(options.left) ? options.left : model.self;
+      const b =
+        computer(options.right)?.id ??
+        computer(old[1].host)?.id ??
+        computers.find((d) => d.id !== a && d.online)?.id ??
+        "";
       if (a === old[0].host && b === old[1].host) return old;
       return [a, b].map((host, i) =>
         host === old[i].host ? old[i] : { host, names: [] },
       );
     });
-  }, [model?.self, computers.map((d) => d.id + "-" + d.online).join()]);
+  }, [
+    options.left,
+    options.right,
+    model?.self,
+    computers.map((d) => d.id + "-" + d.online).join(),
+  ]);
   const views = useQueries({
     queries: sides.map((s, i) => ({
       queryKey: [...prefix, "dir", i, s.host, s.loc],
@@ -181,15 +224,25 @@ function Body({ host, layout, params }: PluginScreenProps) {
   function mobile(i: number, loc: Loc, mode: "get" | "put") {
     const id = selectedPhone?.id;
     if (!id) {
-      go("devices");
+      remember({ tab: "devices" });
       alert(t("signIn"));
       return;
     }
-    run({ op: "link", host: sides[i].host, phone: id, loc, mode }, (v) => {
-      url(v);
-      if (layout.platform !== "web")
-        openExternalUrl(v).catch((e) => alert(message(e)));
-    });
+    run(
+      {
+        op: "link",
+        host: sides[i].host,
+        phone: id,
+        loc,
+        mode,
+        conflict: policy,
+      },
+      (v) => {
+        url(v);
+        if (layout.platform !== "web")
+          openExternalUrl(v).catch((e) => alert(message(e)));
+      },
+    );
   }
   const from = sides[0].host,
     to = sides[1].host;
@@ -217,9 +270,10 @@ function Body({ host, layout, params }: PluginScreenProps) {
         {pages.map((p) => (
           <Button
             key={p}
-            primary={p === tab}
+            tab
+            selected={p === tab}
             on={() => {
-              go(p);
+              remember({ tab: p });
               alert("");
               say("");
               url("");
@@ -267,10 +321,10 @@ function Body({ host, layout, params }: PluginScreenProps) {
                 <Button
                   key={d.id}
                   on={() => {
-                    selectPhone(d.id);
+                    remember({ phone: d.id });
                     url("");
                   }}
-                  primary={d.id === selectedPhone?.id}
+                  selected={d.id === selectedPhone?.id}
                 >
                   {d.name}
                   {d.online ? "" : t("phoneOffline")}
@@ -308,6 +362,9 @@ function Body({ host, layout, params }: PluginScreenProps) {
                 model={model}
                 state={s}
                 change={(p) => change(i, p)}
+                chooseHost={(id) =>
+                  remember(i === 0 ? { left: id } : { right: id })
+                }
                 run={run}
                 listing={views[i].data}
                 busy={views[i].isLoading}
@@ -320,7 +377,7 @@ function Body({ host, layout, params }: PluginScreenProps) {
                 }
                 onDrop={(name) => send(1 - i, name)}
                 mobile={(loc, mode) => mobile(i, loc, mode)}
-                devices={() => go("devices")}
+                devices={() => remember({ tab: "devices" })}
                 compact={layout.compact}
               />
             ))}
@@ -328,7 +385,11 @@ function Body({ host, layout, params }: PluginScreenProps) {
           <View style={row}>
             <T muted>{t("conflict")}</T>
             {policies.map((k) => (
-              <Button key={k} on={() => merge(k)} primary={k === policy}>
+              <Button
+                key={k}
+                on={() => remember({ conflict: k })}
+                selected={k === policy}
+              >
                 {t(k)}
               </Button>
             ))}
@@ -355,7 +416,14 @@ function Body({ host, layout, params }: PluginScreenProps) {
         </>
       )}
       {model && tab === "devices" && (
-        <Devices model={model} run={run} hostId={host.id} services={services} />
+        <Devices
+          model={model}
+          run={run}
+          hostId={host.id}
+          services={services}
+          rw={options.writable}
+          remember={remember}
+        />
       )}
       {model && tab === "jobs" && (
         <View testID="transfer-jobs" style={{ gap: 14 }}>
@@ -481,6 +549,8 @@ function Task({ j, model, run }: { j: Job; model: Dashboard; run: Run }) {
 }
 function Devices({
   model: m,
+  rw,
+  remember,
   services,
   hostId,
   run,
@@ -489,12 +559,13 @@ function Devices({
   run: Run;
   hostId: string;
   services: Map<string, QueryStatus>;
+  rw: boolean;
+  remember: Remember;
 }) {
   const t = useMessages();
   const { colors: c } = useTheme();
   const self = m.devices.find((d) => m.self === d.id);
-  const [dir, path] = useState(""),
-    [rw, write] = useState(false);
+  const [dir, path] = useState("");
   const api = useRpc(transfer);
   const roots = useQuery({
     queryKey: ["paseo-transfer", hostId, "dir", "roots"],
@@ -516,14 +587,7 @@ function Devices({
           <View style={flex}>
             <T bold>{t("localFolders")}</T>
           </View>
-          <Button
-            on={() => {
-              path(m.home);
-              write(false);
-            }}
-          >
-            {t("useHome")}
-          </Button>
+          <Button on={() => path(m.home)}>{t("useHome")}</Button>
         </View>
         {roots.error && <T color={c.statusDanger}>{message(roots.error)}</T>}
         {roots.data?.roots.map((r) => (
@@ -548,7 +612,7 @@ function Devices({
         ))}
         <View style={row}>
           <Field value={dir} on={path} placeholder={t("enterPath")} />
-          <Button on={() => write(!rw)}>
+          <Button on={() => remember({ writable: !rw })}>
             {rw ? t("readWrite") : t("readOnly")}
           </Button>
           <Button
@@ -557,7 +621,6 @@ function Devices({
             on={() =>
               run({ op: "root", dir: dir.trim(), writable: rw }, () => {
                 path("");
-                write(false);
               })
             }
           >

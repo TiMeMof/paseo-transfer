@@ -99,7 +99,7 @@ export function transferTools(service: Service) {
     defineAgentTool({
       name: "transfer_copy",
       description:
-        "Queue files or folders for copying between two different computers only at the user's request. Use transfer_list to resolve shares and the existing writable destination folder. Copy only the selected items. Folders merge and duplicate files keep both copies. Queueing is not completion. Use transfer_status to verify the batch. Do not resubmit to check progress.",
+        "Queue files or folders for copying between two different computers only at the user's request. Use transfer_list to resolve shares and the existing writable destination folder. Copy only the selected items. Folders merge. Duplicate files follow the host preference (replace by default). Queueing is not completion. Use transfer_status to verify the batch. Do not resubmit to check progress.",
       input: z.object({
         from: deviceId,
         to: deviceId,
@@ -122,13 +122,14 @@ export function transferTools(service: Service) {
           canWrite(listing, destination),
           "Choose a writable destination folder.",
         );
+        const { conflict } = service.preferences;
         const receipt: number | { batchId: string; count: number } =
           await service.execute(
             {
               op: "start",
               host: from,
               tracked: true,
-              order: { to, items, dest: destination, conflict: "keep" },
+              order: { to, items, dest: destination, conflict },
             },
             undefined,
             signal,
@@ -140,6 +141,7 @@ export function transferTools(service: Service) {
               from,
               to,
               queued: receipt,
+              conflict,
               notice:
                 "Already queued. This sender does not support batch IDs. Check Transfers in Paseo. Do not send again.",
             },
@@ -150,6 +152,7 @@ export function transferTools(service: Service) {
             from,
             to,
             queued: receipt.count,
+            conflict,
             batchId: receipt.batchId,
           },
         };

@@ -64,6 +64,31 @@ async function main() {
     await page.getByText(/已校验并保存/).waitFor();
     assert.equal(chunks, 4);
     assert.ok(data.equals(await fs.readFile(join(x.right, name))));
+    const duplicate = join(x.left, "report.txt");
+    const output = join(x.right, "report.txt");
+    await fs.writeFile(duplicate, "new");
+    await fs.writeFile(output, "old");
+    await page.getByText("同名文件处理方式 · 覆盖").waitFor();
+    await page.locator("#file").setInputFiles(duplicate);
+    await page.getByText(/已校验并保存 1 个文件.*report.txt/s).waitFor();
+    assert.equal(await fs.readFile(output, "utf8"), "new");
+    await fs.writeFile(duplicate, "copy");
+    await x.b.execute({ op: "preferences", patch: { conflict: "skip" } });
+    await page.goto(await ticket("put"));
+    await page.getByText("同名文件处理方式 · 跳过").waitFor();
+    await page.locator("#file").setInputFiles(duplicate);
+    await page.getByText(/已跳过 1 个同名文件/).waitFor();
+    assert.equal(await fs.readFile(output, "utf8"), "new");
+    await x.b.execute({ op: "preferences", patch: { conflict: "keep" } });
+    await page.goto(await ticket("put"));
+    await page.getByText("同名文件处理方式 · 保留两份").waitFor();
+    await page.locator("#file").setInputFiles(duplicate);
+    await page.getByText(/已校验并保存/).waitFor();
+    assert.equal(
+      await fs.readFile(join(x.right, "report (1).txt"), "utf8"),
+      "copy",
+    );
+    console.log("Phone replace, skip and keep: OK");
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(await ticket("get", name));
     await page.locator("#get").waitFor();

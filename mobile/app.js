@@ -61,14 +61,19 @@ async function upload(file) {
     root: info.loc.root,
     path: [info.loc.path, file.name].filter(Boolean).join("/"),
   };
-  const key = JSON.stringify([dest, file.size, file.lastModified]);
+  const key = JSON.stringify([
+    dest,
+    file.size,
+    file.lastModified,
+    info.conflict,
+  ]);
   const id = localStorage.getItem(key) || uuid();
   localStorage.setItem(key, id);
   const meta = {
     id,
     size: file.size,
     mtime: file.lastModified,
-    conflict: "keep",
+    conflict: info.conflict,
     dest,
   };
   const tus = { "Tus-Resumable": "1.0.0" };
@@ -81,6 +86,10 @@ async function upload(file) {
     ...tus,
     "Upload-Length": String(file.size),
   });
+  if ((await res.json()).skip) {
+    localStorage.removeItem(key);
+    return null;
+  }
   const url = res.headers.get("Location");
   let offset = Number(
     (await call(url, "HEAD", undefined, tus)).headers.get("Upload-Offset"),
@@ -125,6 +134,10 @@ async function upload(file) {
   const done = await (
     await call(url + "/commit", "POST", JSON.stringify({ sha }))
   ).json();
+  if (done.skip) {
+    localStorage.removeItem(key);
+    return null;
+  }
   if (done.sha !== sha) throw Error("文件校验失败");
   localStorage.removeItem(key);
   return done.final;
@@ -137,9 +150,19 @@ $("file").onchange = async (e) => {
   paused = false;
   $("pause").textContent = "暂停上传";
   try {
-    const sent = [];
-    for (const file of files) sent.push(await upload(file));
-    note("已校验并保存 " + sent.length + " 个文件\n" + sent.join("\n"));
+    const sent = [],
+      skipped = [];
+    for (const file of files) {
+      const saved = await upload(file);
+      if (saved === null) skipped.push(file.name);
+      else sent.push(saved);
+    }
+    const lines = [];
+    if (sent.length)
+      lines.push("已校验并保存 " + sent.length + " 个文件", ...sent);
+    if (skipped.length)
+      lines.push("已跳过 " + skipped.length + " 个同名文件", ...skipped);
+    note(lines.join("\n"));
   } catch (e) {
     fail(e);
   } finally {
@@ -165,6 +188,10 @@ async function run() {
   $("title").textContent = put ? "上传到电脑" : "下载到手机";
   $("caption").textContent = put ? "电脑上的目标位置" : "已选文件";
   $("path").textContent = info.loc.path || "授权目录";
+  if (put)
+    $("policy").textContent =
+      "同名文件处理方式 · " +
+      { replace: "覆盖", skip: "跳过", keep: "保留两份" }[info.conflict];
   $("send").hidden = !put;
   setInterval(async () => {
     if (!pending) {

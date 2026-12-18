@@ -1,4 +1,4 @@
-import type { Loc } from "../shared/model";
+import type { Loc, Order, Meta } from "../shared/model";
 import { check } from "./files";
 import { posix } from "node:path";
 import { secret } from "./http";
@@ -6,18 +6,25 @@ export type Grant = {
   owner: string;
   loc: Loc;
   mode: "get" | "put";
+  conflict: Order["conflict"];
   expires: number;
   allow: boolean;
 };
 export class Passes {
   tickets = new Map<string, Grant>();
   sessions = new Map<string, Grant>();
-  ticket(owner: string, loc: Loc, mode: Grant["mode"]) {
+  ticket(
+    owner: string,
+    loc: Loc,
+    mode: Grant["mode"],
+    conflict: Grant["conflict"],
+  ) {
     const key = secret();
     this.tickets.set(key, {
       owner,
       loc,
       mode,
+      conflict,
       expires: Date.now() + 120000,
       allow: false,
     });
@@ -40,7 +47,8 @@ export class Passes {
       for (const [k, v] of m) if (v.expires < Date.now()) m.delete(k);
   }
 }
-export function scope(g: Grant, m: Loc) {
+export function scope(g: Grant, { dest: m, conflict }: Meta) {
+  check(conflict === g.conflict, "手机上传策略与授权不符");
   check(
     g.mode === "put" &&
       g.loc.root === m.root &&

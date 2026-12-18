@@ -132,6 +132,7 @@ test("remote sender tracks nested copies, keeps duplicates and verifies exact ba
   const first = await call("transfer_copy", input);
   assert.equal(first.queued, 2);
   await until(() => x.a.queue.jobs().every((j) => j.status === "done"));
+  await x.b.execute({ op: "preferences", patch: { conflict: "keep" } });
   const second = await call("transfer_copy", input);
   assert.notEqual(second.batchId, first.batchId);
   await until(() => x.a.queue.jobs().every((j) => j.status === "done"));
@@ -232,4 +233,61 @@ test("legacy count response reports queued without retrying or claiming verifica
   assert.match(result.notice, /Do not send again/);
   await until(() => x.a.queue.jobs()[0].status === "done");
   assert.equal(x.a.queue.jobs().length, 1);
+});
+
+test("host preferences survive restarts and control agent replace, skip and keep", async (t) => {
+  const x = await pair(24988);
+  t.after(() => x.close());
+  const input = {
+    from: "a",
+    to: "b",
+    items: [{ root: x.src, path: "note.txt" }],
+    destination: { root: x.dst, path: "" },
+  };
+  const file = join(x.right, "note.txt");
+  await writeFile(file, "old");
+  const copy = async () => {
+    const call = caller(x.a);
+    const receipt = await call("transfer_copy", input);
+    await until(() =>
+      x.a.queue
+        .jobs()
+        .some(
+          (j) =>
+            j.batchId === receipt.batchId &&
+            ["done", "skipped"].includes(j.status),
+        ),
+    );
+    return (
+      await call("transfer_status", { from: "a", batchId: receipt.batchId })
+    ).items[0].status;
+  };
+  await writeFile(join(x.left, "note.txt"), "new");
+  assert.equal(await copy(), "done");
+  assert.equal(await readFile(file, "utf8"), "new");
+  const saved = {
+    tab: "devices",
+    left: "b",
+    right: "a",
+    phone: "m",
+    writable: true,
+  };
+  await x.a.execute(command.parse({ op: "preferences", patch: saved }));
+  await x.a.execute({ op: "preferences", patch: { conflict: "skip" } });
+  await assert.rejects(
+    x.a.execute({ op: "preferences", patch: { conflict: "replace" } }, "b"),
+    /未授权/,
+  );
+  await x.restart();
+  assert.deepEqual(await x.a.execute({ op: "preferences" }), {
+    ...saved,
+    conflict: "skip",
+  });
+  assert.equal(x.b.preferences.conflict, "replace");
+  await writeFile(join(x.left, "note.txt"), "last");
+  assert.equal(await copy(), "skipped");
+  assert.equal(await readFile(file, "utf8"), "new");
+  await x.a.execute({ op: "preferences", patch: { conflict: "keep" } });
+  assert.equal(await copy(), "done");
+  assert.equal(await readFile(join(x.right, "note (1).txt"), "utf8"), "last");
 });

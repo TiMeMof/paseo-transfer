@@ -10,7 +10,9 @@ Open **File transfer → Devices** on each computer. Enter the absolute path of 
 
 ## Copy and verify
 
-In **Files**, choose a different computer in each pane and open the two shared folders. Select files or folders and choose **Copy right** or **Copy left**. You can also drag between panes on the web. Folders merge. For duplicate files, the default is **Keep both**. You can also skip or replace them.
+In **Files**, choose a different computer in each pane and open the two shared folders. Select files or folders and choose **Copy right** or **Copy left**. You can also drag between panes on the web. Folders merge. Duplicate files are **replaced by default**. Choose **Keep both** or **Skip** to change how new transfers handle conflicts.
+
+Each Paseo host remembers your last conflict choice, tab, left and right computers, phone and permission choice for new shares. These preferences also apply when you reopen the plugin on another client connected to that host. File selections, one-time links and per-job relay approval do not carry over to new transfers.
 
 **Transfers** shows progress, speed, errors and SHA-256 verification. The receiver reads the saved data to verify it. You can pause, resume or cancel a job. Cancellation leaves completed files in place. Both daemons must stay running for transfers to progress. Interrupted jobs can resume after restart.
 
@@ -18,7 +20,7 @@ In **Files**, choose a different computer in each pane and open the two shared f
 
 In a foreground Paseo conversation with plugin tools enabled, try “Copy report.pdf from this computer’s shared Reports folder to Downloads on my Windows laptop and check the result.” You can type or dictate the request. Paseo or your keyboard handles speech input. Transfer does not use the microphone.
 
-The agent can find computers, browse shared folders, queue copies and check a batch. It cannot grant access, unblock devices or overwrite existing files through these tools. Duplicate files get a new name. Share the folders in **Devices** first. For batch tracking, use Transfer 0.2.0 or later on the sending computer. Older senders return a count only. Check **Transfers** before requesting another copy.
+The agent can find computers, browse shared folders, queue copies and check a batch. Agent copies use the initiating host’s saved conflict choice, including replacement. Agents cannot change these preferences, share folders or unblock devices through these tools. Share the folders in **Devices** first. For batch tracking, use Transfer 0.2.0 or later on the sending computer. Older senders return a count only. Check **Transfers** before requesting another copy.
 
 The agent provider may receive the request, computer names and IDs, shared paths, directory entries, permissions, sizes, timestamps, free space, job details, errors and SHA-256 digests. Tool results exclude file contents and phone links. The tools are unavailable in background sessions and when the provider disables them.
 
@@ -26,7 +28,7 @@ The agent provider may receive the request, computer names and IDs, shared paths
 
 Select your iOS or Android device in **Files**. Choose **Upload from phone** in a writable folder or select one file and choose **Send to phone**. Open the link on the selected phone with Tailscale connected. The link works once within two minutes for that device and destination or file. A browser session lasts up to 12 hours and ends on plugin restart.
 
-Keep the page in the foreground. To resume an upload, select the original file in the same browser and destination. Download resumption depends on the browser's support for HTTP range requests. The page uses a session cookie and stores the upload ID, destination, file size and modification time locally until the upload succeeds.
+On hosts running Transfer 0.3.0 or later, an upload link uses the conflict choice in effect when you created it. The phone page shows that choice. Create a new link to change it. Keep the page in the foreground. To resume an upload, select the original file in the same browser and destination. Download resumption depends on the browser's support for HTTP range requests. The page uses a session cookie and stores the upload ID, destination, file size and modification time locally until the upload succeeds.
 
 The Paseo screen follows the app language and supports English and Simplified Chinese. The separate phone page, notifications and some service errors are in Chinese.
 
@@ -36,7 +38,7 @@ Transfer checks the source IP and stable device ID with Tailscale. Automatic acc
 
 **Any application on an unblocked computer under your account can request access to the shared files.** Read access includes browsing and copying. Write access also allows creating folders and replacing files. A separate grant on a subfolder takes precedence. Revoking it restores access inherited from any shared parent. Revoking a grant leaves the files on disk.
 
-**Use home folder** fills in the path and selects read only. Review the scope before sharing. The plugin blocks top-level dotfiles and dot folders in your home, NTUSER files, the home-level paseo-transfer folder, its private data and a custom PASEO_HOME. It also excludes AppData and sensitive names such as `.ssh`, `.gnupg`, `.aws`, `.config`, `.git`, `.env` and `.env.*` at any depth. These filters check paths. Secrets saved under other names can still be shared. Recursive copies skip protected entries, symbolic links, hard-linked files and special files. Names must work on Windows. Keeping both copies requires hard-link support at the destination.
+**Use home folder** fills in the path and keeps the permission shown. The first choice is read only. Review the scope before sharing. The plugin blocks top-level dotfiles and dot folders in your home, NTUSER files, the home-level paseo-transfer folder, its private data and a custom PASEO_HOME. It also excludes AppData and sensitive names such as `.ssh`, `.gnupg`, `.aws`, `.config`, `.git`, `.env` and `.env.*` at any depth. These filters check paths. Secrets saved under other names can still be shared. Recursive copies skip protected entries, symbolic links, hard-linked files and special files. Names must work on Windows. Keeping both copies requires hard-link support at the destination.
 
 ## Network and storage
 

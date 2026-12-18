@@ -45,7 +45,7 @@ In a foreground Paseo chat, ask “Copy the project ZIP to Downloads on my Windo
 | `transfer_copy` | Queued count and batch ID on senders running 0.2.0 or later |
 | `transfer_status` | Batch totals, actual destination paths and verified file digests |
 
-A queued job continues when the tool call ends. Use the sending computer ID and batch ID to check it. The tools keep both files on name conflicts. Protected paths remain excluded from recursive copies. Use the Paseo UI to manage permissions and phone links.
+A queued job continues when the tool call ends. Use the sending computer ID and batch ID to check it. The tools follow the initiating host’s saved choice for duplicate files. The initial default is **Replace**. Protected paths remain excluded from recursive copies. Use the Paseo UI to manage permissions and phone links.
 
 ## Development
 

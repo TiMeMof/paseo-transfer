@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { z } from "zod";
 import {
   command,
+  defaults,
   loc,
   meta,
   CHUNK,
   type Job,
   type Command,
   type Dashboard,
+  type Preferences,
 } from "../shared/model";
 import { DB, Files, check, err, stat } from "./files";
 import { createHash } from "node:crypto";
@@ -54,6 +56,9 @@ export class Service {
   }
   get db() {
     return this.files.db;
+  }
+  get preferences(): Preferences {
+    return { ...defaults, ...this.db.get<Preferences>("preferences") };
   }
   call: Call = async (id, method, path, data, headers, signal) => {
     const p = this.mon.computer(id);
@@ -240,6 +245,11 @@ export class Service {
     switch (c.op) {
       case "state":
         return this.dashboard();
+      case "preferences": {
+        const next = { ...this.preferences, ...c.patch };
+        if (c.patch) this.db.set("preferences", next);
+        return next;
+      }
       case "root":
         return this.files.grant(c.dir, c.writable);
       case "unroot":
@@ -314,7 +324,12 @@ export class Service {
           "请使用同一 Tailscale 账号下未被屏蔽的手机",
         );
         await this.files.resolve(c.loc, c.mode === "put");
-        const ticket = this.passes.ticket(c.phone, c.loc, c.mode);
+        const ticket = this.passes.ticket(
+          c.phone,
+          c.loc,
+          c.mode,
+          c.conflict ?? this.preferences.conflict,
+        );
         return "http://" + this.listen + "/#" + ticket;
       }
     }
@@ -422,6 +437,7 @@ export class Service {
         await this.mon.probe(id);
         return reply(res, {
           mode: grant.mode,
+          conflict: grant.conflict,
           loc: grant.loc,
           route: this.mon.route(id),
           allow: grant.allow,
@@ -487,10 +503,7 @@ export class Service {
       const input = meta.parse(
         JSON.parse(Buffer.from(match[1], "base64").toString("utf8")),
       );
-      if (grant) {
-        scope(grant, input.dest);
-        check(input.conflict === "keep", "手机不允许覆盖");
-      }
+      if (grant) scope(grant, input);
       check(
         req.headers["tus-resumable"] === "1.0.0" &&
           Number(req.headers["upload-length"]) === input.size,
@@ -504,7 +517,7 @@ export class Service {
     check(parts, "未知请求");
     const fid = parts[1],
       r = this.rx.read(fid, id);
-    if (grant) scope(grant, r.dest);
+    if (grant) scope(grant, r);
     if (m === "HEAD") {
       res.setHeader("Upload-Length", r.size);
       res.setHeader("Upload-Offset", r.offset);

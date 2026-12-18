@@ -52,20 +52,28 @@ export function T({
 export function Button({
   children,
   on,
-  primary = false,
+  selected,
+  tab = false,
+  primary = selected ?? false,
   danger = false,
   disabled = false,
 }: {
   children: React.ReactNode;
   on: () => void;
   primary?: boolean;
+  selected?: boolean;
+  tab?: boolean;
   danger?: boolean;
   disabled?: boolean;
 }) {
   const { colors: c } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={
+        tab ? "tab" : selected === undefined ? "button" : "radio"
+      }
+      aria-selected={tab ? selected : undefined}
+      aria-checked={tab ? undefined : selected}
       disabled={disabled}
       onPress={on}
       style={({ pressed }) => ({

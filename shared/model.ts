@@ -2,6 +2,23 @@ import { z } from "zod";
 export const loc = z.object({ root: z.string().min(1), path: z.string() });
 export type Loc = z.infer<typeof loc>;
 export const conflict = z.enum(["keep", "replace", "skip"]);
+export const preferences = z.object({
+  conflict,
+  tab: z.enum(["files", "jobs", "devices"]),
+  left: z.string(),
+  right: z.string(),
+  phone: z.string(),
+  writable: z.boolean(),
+});
+export type Preferences = z.infer<typeof preferences>;
+export const defaults: Preferences = {
+  conflict: "replace",
+  tab: "files",
+  left: "",
+  right: "",
+  phone: "",
+  writable: false,
+};
 export const order = z.object({
   to: z.string(),
   items: z.array(loc).min(1),
@@ -88,6 +105,10 @@ export function canWrite(listing?: Listing, loc?: Loc) {
 }
 export const command = z.discriminatedUnion("op", [
   z.object({ op: z.literal("state") }),
+  z.object({
+    op: z.literal("preferences"),
+    patch: preferences.partial().optional(),
+  }),
   z.object({ op: z.literal("jobs"), host: z.string() }),
   z.object({
     op: z.literal("root"),
@@ -119,6 +140,7 @@ export const command = z.discriminatedUnion("op", [
     phone: z.string(),
     loc,
     mode: z.enum(["get", "put"]),
+    conflict: conflict.optional(),
   }),
 ]);
 export type Command = z.infer<typeof command>;

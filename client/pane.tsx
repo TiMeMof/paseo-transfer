@@ -19,6 +19,7 @@ export function Pane({
   model,
   state: s,
   change,
+  chooseHost,
   listing,
   busy,
   error,
@@ -32,6 +33,7 @@ export function Pane({
   model: Dashboard;
   state: PaneState;
   change: (v: PaneState) => void;
+  chooseHost: (id: string) => void;
   listing?: Listing;
   busy: boolean;
   error: string;
@@ -123,8 +125,11 @@ export function Pane({
               .map((d) => (
                 <Button
                   key={d.id}
-                  on={() => jump(undefined, d.id)}
-                  primary={d.id === s.host}
+                  on={() => {
+                    chooseHost(d.id);
+                    jump(undefined, d.id);
+                  }}
+                  selected={d.id === s.host}
                 >
                   {d.name}
                 </Button>

@@ -71,7 +71,15 @@ try {
       await writeFile(join(lab.left, "Sunrise.jpg"), Buffer.alloc(3298919));
       await writeFile(join(lab.left, "Trip report.pdf"), Buffer.alloc(529420));
     } else {
+      lab.nodes.push({
+        ...lab.nodes[2],
+        id: "p2",
+        name: "Tablet",
+        ip: "127.0.0.4",
+      });
+      await lab.a.mon.refresh();
       await mkdir(join(lab.left, "项目"));
+      await writeFile(join(lab.right, "报告.txt"), "original");
       await writeFile(join(lab.left, "项目", "数据.txt"), "recursive");
       await writeFile(join(lab.left, "报告.txt"), "report");
       await writeFile(join(lab.left, "拖放.txt"), "dragged");
@@ -166,6 +174,9 @@ try {
     });
   } else if (lab) {
     const { until } = await import("../tests/pair.ts");
+    const selected = (name) =>
+      page.getByRole("radio", { name, exact: true, checked: true }).waitFor();
+    await selected("Replace");
     await label(tasks).first().click();
     await label("No transfers yet").waitFor();
     await label(devices).first().click();
@@ -173,7 +184,7 @@ try {
     assert.equal(await page.getByText(/Pairing code/).count(), 0);
     await label("Read only").click();
     await label("Use home folder").click();
-    await label("Read only").waitFor();
+    await label("Read and write").waitFor();
     assert.equal(
       await page
         .getByPlaceholder("Absolute path on this computer")
@@ -193,7 +204,7 @@ try {
     await label("Choose a writable folder on the other device.").waitFor();
     assert.equal(lab.a.queue.jobs().length, 0);
     await label(lab.right).click();
-    await label("报告.txt").click();
+    await label("报告.txt").first().click();
     await page.getByRole("checkbox").first().click();
     await label("Clear 2").waitFor();
     await page.screenshot({ path: "/tmp/paseo-transfer-lab.png", clip });
@@ -206,6 +217,10 @@ try {
       "recursive",
     );
     assert.equal(await readFile(join(lab.right, "报告.txt"), "utf8"), "report");
+    assert.equal(
+      lab.a.queue.jobs().every((job) => job.conflict === "replace"),
+      true,
+    );
     const reportRows = page
       .locator('[draggable="true"]')
       .filter({ has: label("报告.txt") });
@@ -227,6 +242,46 @@ try {
     console.log(
       "Paseo list, multi-select, folder, copy, drag and SHA notice: OK",
     );
+    await label(files).first().click();
+    await label("Keep both").click();
+    await label("Skip").click();
+    await label("Tablet").click();
+    await label("Studio ⌄").click();
+    await label("Laptop").click();
+    await label("Laptop ⌄").last().click();
+    await label("Studio").click();
+    await label(devices).first().click();
+    await label("Read and write").waitFor();
+    await until(() => lab.a.preferences.tab === "devices");
+    assert.deepEqual(lab.a.preferences, {
+      conflict: "skip",
+      tab: "devices",
+      left: "b",
+      right: "a",
+      phone: "p2",
+      writable: true,
+    });
+    await page.goto(origin + "/");
+    await page.getByTestId("plugin-sidebar-paseo-transfer-transfer").click();
+    await page.getByRole("tab", { name: "Devices", selected: true }).waitFor();
+    await label("Read and write").waitFor();
+    await label(files).first().click();
+    await selected("Skip");
+    await selected("Tablet");
+    await label("Laptop ⌄").waitFor();
+    await label("Studio ⌄").waitFor();
+    assert.ok(
+      (await label("Laptop ⌄").boundingBox()).x <
+        (await label("Studio ⌄").boundingBox()).x,
+    );
+    await label(lab.right).click();
+    await label(lab.left).click();
+    await label("报告.txt").nth(1).click();
+    await label("← Copy left").click();
+    await until(() => lab.a.queue.jobs().some((j) => j.status === "skipped"));
+    console.log(
+      "Restored page, both computers, phone, permissions and conflict policy after browser reload: OK",
+    );
   } else {
     await page.screenshot({ path: "/tmp/paseo-transfer-screen.png", clip });
     await page.getByText(devices, { exact: true }).first().click();
@@ -240,7 +295,7 @@ try {
       await page.getByText("Tailscale devices", { exact: true }).count(),
     );
     await page
-      .getByRole("button", { name: /^Transfers/ })
+      .getByRole("tab", { name: /^Transfers/ })
       .first()
       .click();
     await page.getByTestId("transfer-jobs").waitFor();

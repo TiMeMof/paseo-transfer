@@ -94,7 +94,7 @@ const en = {
   enterPath: "Absolute path on this computer",
   share: "Share folder",
   sharing:
-    "Folders start as read only. Unblocked computers on your Tailscale account can read them. Write access also lets them save and replace files.",
+    "The form remembers your last permission choice. Check it before sharing. Unblocked computers on your Tailscale account can read them. Write access also lets them save and replace files.",
   inherit:
     "A separately shared subfolder uses its own permissions. Revoking its grant restores inherited access from the parent.",
   protectedPaths:
@@ -206,7 +206,7 @@ const zhCN = {
   enterPath: "输入本机目录绝对路径",
   share: "授权目录",
   sharing:
-    "默认只读。同一 Tailscale 账号下未屏蔽的电脑可读取共享内容，读写还允许保存和替换文件。",
+    "会记住上次选择的权限，授权前请核对。同一 Tailscale 账号下未屏蔽的电脑可读取共享内容，读写还允许保存和替换文件。",
   inherit: "子目录单独授权时按其自身权限访问，撤销后继承主目录权限。",
   protectedPaths:
     "自动隐藏并禁止访问 .ssh、.gnupg、.paseo、AppData 等敏感路径及主目录第一层以点开头的条目。",

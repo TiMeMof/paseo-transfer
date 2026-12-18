@@ -505,3 +505,46 @@ test("sender checks source after pause and removes temporary file on cancel", as
   await x.a.queue.change(id, "cancel");
   assert.deepEqual(await readdir(x.right), []);
 });
+
+test("a phone link binds conflict handling when issued, including resumed uploads", async (t) => {
+  const x = await pair();
+  t.after(() => x.close());
+  const loc = { root: x.src, path: "" };
+  const url = await x.b.execute({
+    op: "link",
+    host: "a",
+    phone: "m",
+    mode: "put",
+    loc,
+    conflict: "skip",
+  });
+  const { headers } = await request(
+    "127.0.0.1",
+    "127.0.0.3",
+    x.port,
+    "POST",
+    "/exchange",
+    undefined,
+    { authorization: "Bearer " + url.split("#")[1] },
+  );
+  const cookie = headers["set-cookie"]![0].split(";")[0];
+  const meta = {
+    id: randomUUID(),
+    size: 1,
+    mtime: 1,
+    conflict: "replace" as const,
+    dest: { root: x.src, path: "duplicate" },
+  };
+  const auth = { cookie, "x-transfer": "1", "tus-resumable": "1.0.0" };
+  const send = (method: string, path: string) =>
+    request("127.0.0.1", "127.0.0.3", x.port, method, path, undefined, {
+      ...auth,
+      "upload-length": "1",
+      "upload-metadata":
+        "transfer " + Buffer.from(JSON.stringify(meta)).toString("base64"),
+    });
+  assert.equal((await send("GET", "/session")).body.conflict, "skip");
+  await assert.rejects(send("POST", "/files"), /策略/);
+  await x.a.rx.begin(meta, "m");
+  await assert.rejects(send("POST", "/files/" + meta.id + "/commit"), /策略/);
+});
