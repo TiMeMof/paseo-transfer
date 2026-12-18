@@ -154,14 +154,23 @@ export class Service {
     await Promise.all([...this.requests]);
     this.db.close();
   }
-  private async remote(id: string, cmd: Command) {
+  private async remote(id: string, cmd: Command, signal?: AbortSignal) {
     if (cmd.op !== "jobs" && !(cmd.op === "list" && !cmd.loc))
-      return (await this.call(id, "POST", "/control", cmd)).body;
+      return (await this.call(id, "POST", "/control", cmd, {}, signal)).body;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
       return (
-        await this.call(id, "POST", "/control", cmd, {}, controller.signal)
+        await this.call(
+          id,
+          "POST",
+          "/control",
+          cmd,
+          {},
+          signal
+            ? AbortSignal.any([controller.signal, signal])
+            : controller.signal,
+        )
       ).body;
     } catch (error) {
       if (
@@ -203,7 +212,12 @@ export class Service {
       favorites: this.db.all("fav:"),
     };
   }
-  async execute(c: Command, origin?: string): Promise<any> {
+  async execute(
+    c: Command,
+    origin?: string,
+    signal?: AbortSignal,
+  ): Promise<any> {
+    signal?.throwIfAborted();
     if (origin) {
       check(
         [
@@ -222,7 +236,7 @@ export class Service {
       );
     }
     if ("host" in c && c.host !== this.mon.self.id && c.op !== "favorite")
-      return this.remote(c.host, c);
+      return this.remote(c.host, c, signal);
     switch (c.op) {
       case "state":
         return this.dashboard();
@@ -258,7 +272,7 @@ export class Service {
         await this.files.mkdir(c.loc);
         return true;
       case "start":
-        return this.queue.enqueue(c.order, origin);
+        return this.queue.enqueue(c.order, origin, c.tracked, signal);
       case "jobs":
         return this.queue
           .jobs()

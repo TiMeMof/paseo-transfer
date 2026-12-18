@@ -62,11 +62,18 @@ export class Queue {
         this.save(j);
       } else this.index(j);
   }
-  async enqueue(o: Order, controller?: string) {
+  async enqueue(
+    o: Order,
+    controller?: string,
+    tracked = false,
+    signal?: AbortSignal,
+  ) {
     check(o.to !== this.mon.self.id, "请选择不同的两台设备");
     this.mon.computer(o.to);
+    const batchId = tracked ? randomUUID() : undefined;
     const jobs: Job[] = [];
     const add = async (src: Loc, dest: Loc) => {
+      signal?.throwIfAborted();
       const p = await this.files.resolve(src);
       const st = await lstat(p);
       check(st.isFile() || st.isDirectory(), "不支持的文件");
@@ -74,6 +81,7 @@ export class Queue {
       segment(name);
       const target = join(dest, name);
       jobs.push({
+        batchId,
         controller,
         id: randomUUID(),
         created: Date.now(),
@@ -95,6 +103,7 @@ export class Queue {
           await add(join(src, e.name), target);
     };
     for (const src of o.items) await add(src, o.dest);
+    signal?.throwIfAborted();
     this.db.db.exec("BEGIN");
     try {
       for (const j of jobs) this.db.set("job:" + j.id, j);
@@ -105,7 +114,7 @@ export class Queue {
     }
     for (const j of jobs) this.index(j);
     this.schedule();
-    return jobs.length;
+    return tracked ? { batchId, count: jobs.length } : jobs.length;
   }
   async change(id: string, what: z.infer<typeof action>) {
     const j = this.db.get<Job>("job:" + id);

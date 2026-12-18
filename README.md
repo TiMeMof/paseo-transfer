@@ -34,6 +34,19 @@ If you already installed this directory, run `paseo plugin reload paseo-transfer
 
 ![The Transfers view after verification](assets/transfers-en.png)
 
+## Agent tools
+
+In a foreground Paseo chat, ask “Copy the project ZIP to Downloads on my Windows laptop and verify it.” Use a provider with Paseo tools enabled. After updating the plugin, use a new chat or send the next prompt when the current session is idle. See [what the provider can see](OVERVIEW.md#ask-an-agent-to-copy-files).
+
+| Tool | Result |
+| --- | --- |
+| `transfer_devices` | Current computer ID and permitted computers with their online status |
+| `transfer_list` | Shares or entries in one directory, with a name filter and pages of 50 |
+| `transfer_copy` | Queued count and batch ID on senders running 0.2.0 or later |
+| `transfer_status` | Batch totals, actual destination paths and verified file digests |
+
+A queued job continues when the tool call ends. Use the sending computer ID and batch ID to check it. The tools keep both files on name conflicts. Protected paths remain excluded from recursive copies. Use the Paseo UI to manage permissions and phone links.
+
 ## Development
 
 ```sh

@@ -1,8 +1,8 @@
 {
   "name": "paseo-transfer",
-  "description": "Copy files and folders between your Tailscale devices with resumable transfers and SHA-256 verification.",
+  "description": "Copy files and folders between your Tailscale computers from Paseo or an agent, with resumable transfers and SHA-256 verification.",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
@@ -17,7 +17,7 @@
     "shared/"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
     "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm test",
     "build:mobile": "node tools/bundle.mjs",

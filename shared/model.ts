@@ -41,6 +41,7 @@ export type Route = {
   rtt?: number;
 };
 export type Job = Meta & {
+  batchId?: string;
   from: string;
   to: string;
   controller?: string;
@@ -98,7 +99,12 @@ export const command = z.discriminatedUnion("op", [
   z.object({ op: z.literal("favorite"), host: z.string(), loc }),
   z.object({ op: z.literal("list"), host: z.string(), loc: loc.optional() }),
   z.object({ op: z.literal("mkdir"), host: z.string(), loc }),
-  z.object({ op: z.literal("start"), host: z.string(), order }),
+  z.object({
+    op: z.literal("start"),
+    host: z.string(),
+    order,
+    tracked: z.boolean().optional(),
+  }),
   z.object({
     op: z.literal("action"),
     host: z.string(),

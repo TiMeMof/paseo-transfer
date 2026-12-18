@@ -6,7 +6,7 @@ base = Path(__file__).resolve().parents[1]
 out = base / "dist"
 out.mkdir(exist_ok=True)
 common = ["tsconfig.json", "paseo-plugin.json", "index.server.ts", "index.client.tsx", "client", "server", "shared", "assets", "OVERVIEW.md", "OVERVIEW.zh-CN.md", "README.md", "README.zh-CN.md", "THIRD_PARTY_NOTICES.txt"]
-source = ["tools","tests","mobile","package.json","package-lock.json",".gitignore",".gitattributes"]
+source = ["tsconfig.server.json","tools","tests","mobile","package.json","package-lock.json",".gitignore",".gitattributes"]
 for name, paths in [("paseo-transfer",common),("paseo-transfer-source",common+source)]:
     file = out / (name+".zip")
     with ZipFile(file,"w",ZIP_DEFLATED) as archive:

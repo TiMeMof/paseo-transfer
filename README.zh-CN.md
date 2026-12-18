@@ -32,6 +32,14 @@ paseo plugin ls paseo-transfer
 
 源码更新后执行 `paseo plugin reload paseo-transfer`。安装包已包含生成的手机端页面，运行时不用安装 npm 依赖。卸载用 `paseo plugin remove paseo-transfer`，共享目录内的文件不会删除。
 
+## AI 助手传输
+
+在允许 Paseo 工具的前台对话里输入或口述「把这个项目的压缩包传到 Windows 笔记本的下载目录，传完核对结果」。更新后可新开对话，或等当前会话空闲再发送下一条消息。
+
+助手通过 `transfer_devices` 查电脑，通过 `transfer_list` 查共享目录和文件，调用 `transfer_copy` 提交复制，再用 `transfer_status` 查询批次、最终路径和 SHA-256。重名保留两份，目录合并。发送端需要 0.2.0 或更高版本才能返回批次号。旧发送端已入队时请在界面查看结果，避免重复发送。
+
+[工具权限及 AI 服务商可见的数据](OVERVIEW.zh-CN.md#让-ai-助手传文件)
+
 ## 开发验证
 
 ```bash

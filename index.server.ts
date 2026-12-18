@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { transfer } from "./shared/rpc";
 import { Service } from "./server/service";
+import { attachTransferTools } from "./server/agent-tools";
 import { tailscale } from "./server/network";
 export default function contribute(server: PluginServerContext) {
   const home = process.env.PASEO_HOME || join(homedir(), ".paseo");
@@ -19,6 +20,9 @@ export default function contribute(server: PluginServerContext) {
     },
   );
   server.handle(transfer, (c) => service.execute(c));
+  server.addHook("agent.open.before", async ({ request }) =>
+    attachTransferTools(service, request),
+  );
   void service.start();
   return () => service.close();
 }

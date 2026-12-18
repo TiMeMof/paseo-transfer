@@ -14,6 +14,14 @@ In **Files**, choose a different computer in each pane and open the two shared f
 
 **Transfers** shows progress, speed, errors and SHA-256 verification. The receiver reads the saved data to verify it. You can pause, resume or cancel a job. Cancellation leaves completed files in place. Both daemons must stay running for transfers to progress. Interrupted jobs can resume after restart.
 
+## Ask an agent to copy files
+
+In a foreground Paseo conversation with plugin tools enabled, try “Copy report.pdf from this computer’s shared Reports folder to Downloads on my Windows laptop and check the result.” You can type or dictate the request. Paseo or your keyboard handles speech input. Transfer does not use the microphone.
+
+The agent can find computers, browse shared folders, queue copies and check a batch. It cannot grant access, unblock devices or overwrite existing files through these tools. Duplicate files get a new name. Share the folders in **Devices** first. For batch tracking, use Transfer 0.2.0 or later on the sending computer. Older senders return a count only. Check **Transfers** before requesting another copy.
+
+The agent provider may receive the request, computer names and IDs, shared paths, directory entries, permissions, sizes, timestamps, free space, job details, errors and SHA-256 digests. Tool results exclude file contents and phone links. The tools are unavailable in background sessions and when the provider disables them.
+
 ## Phone transfers
 
 Select your iOS or Android device in **Files**. Choose **Upload from phone** in a writable folder or select one file and choose **Send to phone**. Open the link on the selected phone with Tailscale connected. The link works once within two minutes for that device and destination or file. A browser session lasts up to 12 hours and ends on plugin restart.
@@ -34,6 +42,6 @@ Transfer checks the source IP and stable device ID with Tailscale. Automatic acc
 
 Transfer listens on the computer's Tailscale IPv4 address at TCP port 24821. Allow that traffic between the intended devices. File contents travel over HTTP inside Tailscale's encrypted network. Transfers prefer a direct connection. A sustained relay route pauses the job unless you allow relaying. Some bytes may pass over a relay before the next route check.
 
-The plugin reads Tailscale status and runs connection probes. Paseo receives device names and addresses, directory listings, transfer details and phone links. Job notifications can include file paths and errors. The plugin sends no prompts or files to AI providers. Each daemon stores grants, favorites, blocked devices and job history under `plugin-data/paseo-transfer` in its Paseo data directory. Partial files use the prefix `__paseo_tmp_` in the destination.
+The plugin reads Tailscale status and runs connection probes. Paseo receives device names and addresses, directory listings, transfer details and phone links. Job notifications can include file paths and errors. Each daemon stores grants, favorites, blocked devices and job history under `plugin-data/paseo-transfer` in its Paseo data directory. Partial files use the prefix `__paseo_tmp_` in the destination.
 
 For Windows setup, a host can serve a manually staged `Paseo-Windows.zip` to a designated computer for 24 hours from the file's modification time. This endpoint is empty by default. It only serves an archive placed in the plugin's private delivery folder for that device. The recipient chooses whether to download and run it.
