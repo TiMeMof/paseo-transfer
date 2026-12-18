@@ -10,7 +10,7 @@ Open **File transfer → Devices** on each computer. Enter the absolute path of 
 
 ## Copy and verify
 
-In **Files**, choose a different computer in each pane and open the two shared folders. Select files or folders and choose **Copy right** or **Copy left**. You can also drag between panes on the web. Folders merge. Duplicate files are **replaced by default**. Choose **Keep both** or **Skip** to change how new transfers handle conflicts.
+In **Files**, choose a different computer in each pane and open the two shared folders. Click files or folders to select them. Click a folder twice, or its arrow, to open it. Then choose **Copy to** followed by the other computer’s name. You can also drag between panes on the web. Folders merge. Duplicate files are **replaced by default**. Choose **Keep both** or **Skip** to change how new transfers handle conflicts.
 
 Each Paseo host remembers your last conflict choice, tab, left and right computers, phone and permission choice for new shares. These preferences also apply when you reopen the plugin on another client connected to that host. File selections, one-time links and per-job relay approval do not carry over to new transfers.
 
@@ -26,7 +26,7 @@ The agent provider may receive the request, computer names and IDs, shared paths
 
 ## Phone transfers
 
-Select your iOS or Android device in **Files**. Choose **Upload from phone** in a writable folder or select one file and choose **Send to phone**. Open the link on the selected phone with Tailscale connected. The link works once within two minutes for that device and destination or file. A browser session lasts up to 12 hours and ends on plugin restart.
+Select your iOS or Android device in **Files**. Choose the **Upload from phone** button at the bottom of a writable folder, or select one file and choose **Send to phone**. Open the link on the selected phone with Tailscale connected. The link works once within two minutes for that device and destination or file. A browser session lasts up to 12 hours and ends on plugin restart.
 
 On hosts running Transfer 0.3.0 or later, an upload link uses the conflict choice in effect when you created it. The phone page shows that choice. Create a new link to change it. Keep the page in the foreground. To resume an upload, select the original file in the same browser and destination. Download resumption depends on the browser's support for HTTP range requests. The page uses a session cookie and stores the upload ID, destination, file size and modification time locally until the upload succeeds.
 

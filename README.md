@@ -30,7 +30,7 @@ If you already installed this directory, run `paseo plugin reload paseo-transfer
 
 1. In **File transfer → Devices**, share an existing source folder as read only. On the receiving computer, grant write access to a dedicated inbox. Any unblocked computer on your Tailscale account can use these grants.
 2. In **Files**, open the shared folders on opposite sides, select items and choose the copy direction.
-3. In **Transfers**, check the destination and digest. To stop sharing, revoke the grant in **Devices**. Check inherited access if you also shared your home folder.
+3. In **Transfers**, check the destination and digest. To stop sharing, choose **Stop sharing** for the folder in **Devices**. Check inherited access if you also shared your home folder.
 
 ![The Transfers view after verification](assets/transfers-en.png)
 

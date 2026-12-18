@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 const screenshots = process.argv.includes("--screenshots");
 const zh = process.argv.includes("--zh");
 const locale = zh ? "zh-CN" : "en";
-const files = zh ? "文件管理" : "Files";
-const devices = zh ? "设备管理" : "Devices";
-const tasks = zh ? "传输任务" : "Transfers";
+const files = zh ? "文件" : "Files";
+const devices = zh ? "设备" : "Devices";
+const tasks = zh ? "传输" : "Transfers";
 let lab;
 const dir =
   process.env.PASEO_WEB_UI_DIST_DIR ||
@@ -157,15 +157,16 @@ try {
     await label("Trip itinerary.pdf").waitFor();
     await label("Trip report.pdf").click();
     await page.getByRole("checkbox").first().click();
-    await label(zh ? "清除 2" : "Clear 2").waitFor();
+    await page.getByText(zh ? /已选 2 项/ : /2 selected/).waitFor();
+    await page.mouse.move(0, 0);
     await page.screenshot({
       path: "assets/files-" + locale + ".png",
       clip: { ...clip, height: 725 },
     });
-    await label(zh ? "复制到右侧 →" : "Copy right →").click();
+    await label(zh ? "拷贝到 Laptop" : "Copy to Laptop").click();
     await label(tasks).first().click();
     await page
-      .getByText(zh ? /SHA-256 已核对/ : /SHA-256 verified/)
+      .getByText(zh ? /SHA-256 已校验/ : /SHA-256 verified/)
       .nth(1)
       .waitFor();
     await page.screenshot({
@@ -182,9 +183,9 @@ try {
     await label(devices).first().click();
     await label("Transfer connected").waitFor();
     assert.equal(await page.getByText(/Pairing code/).count(), 0);
-    await label("Read only").click();
+    await page.getByRole("radio", { name: "Read and write" }).last().click();
     await label("Use home folder").click();
-    await label("Read and write").waitFor();
+    await until(() => lab.a.preferences.writable === true);
     assert.equal(
       await page
         .getByPlaceholder("Absolute path on this computer")
@@ -194,7 +195,7 @@ try {
     assert.equal((await lab.a.files.list()).roots.length, 1);
     await page.screenshot({ path: "/tmp/paseo-transfer-home.png", clip });
     await label("Block device").first().click();
-    await label("Blocked").waitFor();
+    await label("Blocked").first().waitFor();
     assert.equal(lab.a.mon.role("b"), "blocked");
     await label("Unblock").click();
     await label("Transfer connected").waitFor();
@@ -206,9 +207,9 @@ try {
     await label(lab.right).click();
     await label("报告.txt").first().click();
     await page.getByRole("checkbox").first().click();
-    await label("Clear 2").waitFor();
+    await page.getByText(/2 selected/).waitFor();
     await page.screenshot({ path: "/tmp/paseo-transfer-lab.png", clip });
-    await label("Copy right →").click();
+    await page.getByText(/^Copy to /).first().click();
     await until(
       () => lab.a.queue.jobs().filter((j) => j.status === "done").length === 3,
     );
@@ -246,12 +247,16 @@ try {
     await label("Keep both").click();
     await label("Skip").click();
     await label("Tablet").click();
-    await label("Studio ⌄").click();
-    await label("Laptop").click();
-    await label("Laptop ⌄").last().click();
-    await label("Studio").click();
+    const pickers = page.getByRole("button", { name: "Switch device" });
+    await pickers.first().click();
+    await page.getByRole("radio", { name: "Laptop" }).click();
+    await pickers.last().click();
+    await page.getByRole("radio", { name: "Studio" }).click();
     await label(devices).first().click();
-    await label("Read and write").waitFor();
+    await page
+      .getByRole("radio", { name: "Read and write", checked: true })
+      .last()
+      .waitFor();
     await until(() => lab.a.preferences.tab === "devices");
     assert.deepEqual(lab.a.preferences, {
       conflict: "skip",
@@ -264,20 +269,20 @@ try {
     await page.goto(origin + "/");
     await page.getByTestId("plugin-sidebar-paseo-transfer-transfer").click();
     await page.getByRole("tab", { name: "Devices", selected: true }).waitFor();
-    await label("Read and write").waitFor();
+    await page
+      .getByRole("radio", { name: "Read and write", checked: true })
+      .last()
+      .waitFor();
     await label(files).first().click();
     await selected("Skip");
     await selected("Tablet");
-    await label("Laptop ⌄").waitFor();
-    await label("Studio ⌄").waitFor();
-    assert.ok(
-      (await label("Laptop ⌄").boundingBox()).x <
-        (await label("Studio ⌄").boundingBox()).x,
-    );
+    const restored = page.getByRole("button", { name: "Switch device" });
+    await restored.first().getByText("Laptop", { exact: true }).waitFor();
+    await restored.last().getByText("Studio", { exact: true }).waitFor();
     await label(lab.right).click();
     await label(lab.left).click();
     await label("报告.txt").nth(1).click();
-    await label("← Copy left").click();
+    await label("Copy to Laptop").click();
     await until(() => lab.a.queue.jobs().some((j) => j.status === "skipped"));
     console.log(
       "Restored page, both computers, phone, permissions and conflict policy after browser reload: OK",
@@ -286,7 +291,7 @@ try {
     await page.screenshot({ path: "/tmp/paseo-transfer-screen.png", clip });
     await page.getByText(devices, { exact: true }).first().click();
     await page
-      .getByText("Folders shared from this computer", { exact: true })
+      .getByText("Shared folders", { exact: true })
       .first()
       .waitFor();
     assert.equal(await page.getByText(/Pairing code/).count(), 0);

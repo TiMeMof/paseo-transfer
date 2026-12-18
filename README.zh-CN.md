@@ -4,7 +4,7 @@
 
 两台电脑登录相同的 Tailscale 账号，并在两端安装新版。原来安装过的电脑可将新版解压到原插件目录，执行 `paseo plugin reload paseo-transfer`。每台电脑仍需自行选择共享目录。
 
-「设备管理 → 填入主目录」只会填入当前电脑的用户目录，保留上次的权限选择，首次默认为只读。点击「授权目录」才会共享。单独授权的子目录保留自己的权限，保护规则见[共享主目录](OVERVIEW.zh-CN.md#共享主目录)。
+「设备 → 填入主目录」只会填入当前电脑的用户目录，保留上次的权限选择，首次默认为只读。点击「共享文件夹」才会共享。单独授权的子目录保留自己的权限，保护规则见[共享主目录](OVERVIEW.zh-CN.md#共享主目录)。
 
 ![选择文件与目录](assets/files-zh-CN.png)
 
@@ -19,7 +19,7 @@ paseo plugin install $PWD.Path --id paseo-transfer
 paseo plugin ls paseo-transfer
 ```
 
-如果桌面版没有将 paseo 加入 PATH，可使用该安装目录 resources\bin 中的 paseo.cmd。安装到与实际使用的 Paseo 运行实例一致的 home。安装后在设备管理检查监听地址。不要移动已安装的源目录。
+如果桌面版没有将 paseo 加入 PATH，可使用该安装目录 resources\bin 中的 paseo.cmd。安装到与实际使用的 Paseo 运行实例一致的 home。安装后在「设备」页检查监听地址。不要移动已安装的源目录。
 
 ## Linux 安装
 
@@ -36,7 +36,7 @@ paseo plugin ls paseo-transfer
 
 在允许 Paseo 工具的前台对话里输入或口述「把这个项目的压缩包传到 Windows 笔记本的下载目录，传完核对结果」。更新后可新开对话，或等当前会话空闲再发送下一条消息。
 
-助手通过 `transfer_devices` 查电脑，通过 `transfer_list` 查共享目录和文件，调用 `transfer_copy` 提交复制，再用 `transfer_status` 查询批次、最终路径和 SHA-256。同名文件默认覆盖，也可在文件管理中选择「保留两份」或「跳过」。助手沿用发起端上次保存的选择，目录合并。发送端需要 0.2.0 或更高版本才能返回批次号。旧发送端已入队时请在界面查看结果，避免重复发送。
+助手通过 `transfer_devices` 查电脑，通过 `transfer_list` 查共享目录和文件，调用 `transfer_copy` 提交复制，再用 `transfer_status` 查询批次、最终路径和 SHA-256。同名文件默认覆盖，也可在「文件」页选择「保留两份」或「跳过」。助手沿用发起端上次保存的选择，目录合并。发送端需要 0.2.0 或更高版本才能返回批次号。旧发送端已入队时请在界面查看结果，避免重复发送。
 
 [工具权限及 AI 服务商可见的数据](OVERVIEW.zh-CN.md#让-ai-助手传文件)
 
